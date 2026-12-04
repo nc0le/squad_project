@@ -33,13 +33,26 @@ public class RestaurantProcessor {
     }
 
 
+    public Optional<RestaurantSummary> getRestaurantInfo(String name) {
+        requireNonBlank(name, "Restaurant name");
+        String target = name.trim();
+        for (Rating r : ratings) {
+            if (r.restaurant != null && r.restaurant.trim().equalsIgnoreCase(target)) {
+                return Optional.of(buildSummary(r));
+            }
+        }
+        return Optional.empty();
+    }
+
+
     public List<RestaurantSummary> getRestaurantsInNeighborhood(String neighborhood) {
         requireNonBlank(neighborhood, "Neighborhood");
+        String target = neighborhood.trim();
 
         Set<String> zipsInNeighborhood = new HashSet<>();
         for (ZipCode z : zipCodes) {
-            // System.out.println(z.neighborhood);
-            if (sameText(z.neighborhood, neighborhood)) {
+            // Case-insensitive so "CENTRAL HARLEM" matches "Central Harlem".
+            if (z.neighborhood != null && z.neighborhood.trim().equalsIgnoreCase(target)) {
                 zipsInNeighborhood.add(z.zip.trim());
             }
         }
@@ -51,12 +64,7 @@ public class RestaurantProcessor {
             }
         }
 
-        results.sort(new Comparator<RestaurantSummary>() {
-            @Override
-            public int compare(RestaurantSummary a, RestaurantSummary b) {
-                return a.restaurant.compareToIgnoreCase(b.restaurant);
-            }
-        });
+        results.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
         return results;
     }
 
