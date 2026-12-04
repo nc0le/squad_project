@@ -3,6 +3,8 @@ import java.util.Optional;
 import java.util.Scanner;
 
 public class UI {
+    private static final String NO_DATA = "No data found";
+
     private RestaurantProcessor processor;
 
     public UI(RestaurantProcessor rp){
@@ -12,28 +14,49 @@ public class UI {
     public void doInspectionForRestaurant(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
-        Optional<Inspection> inspection = processor.getInspectionForRestaurant(name.toUpperCase());
-        System.out.println(inspection.get());
+        Optional<Inspection> inspection;
+        try {
+            inspection = processor.getInspectionForRestaurant(name.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            inspection = Optional.empty(); // blank input
+        }
+        if (inspection.isPresent()) {
+            System.out.println(inspection.get());
+        } else {
+            System.out.println(NO_DATA);
+        }
     }
 
     public void doRestaurantInfo(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
-        Optional<RestaurantSummary> summary = Optional.empty();
-        for (Rating r : processor.ratings) {
-            if (RestaurantProcessor.sameText(r.restaurant, name)) {
-                summary = Optional.of(processor.buildSummary(r));
-                break;
-            }
+        Optional<RestaurantSummary> summary;
+        try {
+            summary = processor.getRestaurantInfo(name);
+        } catch (IllegalArgumentException e) {
+            summary = Optional.empty(); // blank input
         }
-        System.out.println(summary.get());
+        if (summary.isPresent()) {
+            System.out.println(summary.get());
+        } else {
+            System.out.println(NO_DATA);
+        }
     }
 
     public void doRestaurantsInNeighborhood(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String name = scanner.nextLine().trim();
-        List<RestaurantSummary> list = processor.getRestaurantsInNeighborhood(name);
-        list.forEach(r -> System.out.println(r));
+        List<RestaurantSummary> list;
+        try {
+            list = processor.getRestaurantsInNeighborhood(name);
+        } catch (IllegalArgumentException e) {
+            list = List.of(); // blank input
+        }
+        if (list.isEmpty()) {
+            System.out.println(NO_DATA);
+        } else {
+            list.forEach(r -> System.out.println(r));
+        }
     }
 
     public void showMenu(){
@@ -46,18 +69,22 @@ public class UI {
         while (true){
             showMenu();
             System.out.println("Hello! Please select an option: ");
-            int option = Integer.parseInt(scanner.nextLine().trim());
-            if (option == 1){
+            if (!scanner.hasNextLine()) {
+                break; // input closed
+            }
+            String input = scanner.nextLine().trim();
+            if (input.equals("1")){
                 doInspectionForRestaurant(scanner);
-            } else if (option == 2){
+            } else if (input.equals("2")){
                 doRestaurantInfo(scanner);
-            } else if (option == 3){
+            } else if (input.equals("3")){
                 doRestaurantsInNeighborhood(scanner);
-            } else if (option == 0){
+            } else if (input.equals("0")){
                 break;
+            } else {
+                System.out.println("Invalid selection");
             }
         }
 
     }
 }
-
