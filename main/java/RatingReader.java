@@ -12,14 +12,14 @@ public class RatingReader {
     }
 
     public List<Rating> readRatings(){
-        if (filename.isBlank())
+        if (filename == null || filename.isBlank())
             throw new IllegalArgumentException("File name is not valid.");
 
         List<Rating> ratings = new ArrayList<>();
         try (Scanner scanner = new Scanner(new File(filename))) {
 
             String header = scanner.nextLine();
-            String[] tok = header.split(",");
+            String[] tok = splitCsvLine(header);
 
             int restaurantIndex = -1;
             int zipIndex = -1;
@@ -47,8 +47,12 @@ public class RatingReader {
 
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine();
-                tok = line.split(",");
+                tok = splitCsvLine(line);
 
+                if (tok.length <= restaurantIndex || tok.length <= zipIndex || tok.length <= cuisineIndex ||
+                        tok.length <= ratingIndex || tok.length <= priceLevelIndex) {
+                    continue;
+                }
 
                 Rating r = new Rating();
                 r.restaurant = tok[restaurantIndex].trim();
@@ -65,5 +69,18 @@ public class RatingReader {
         }
 
         return ratings;
+    }
+
+    // Keep commas inside quoted fields; drop trailing empty fields so incomplete rows are skipped.
+    private static String[] splitCsvLine(String line) {
+        String[] parts = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i].trim();
+            if (part.length() >= 2 && part.startsWith("\"") && part.endsWith("\"")) {
+                part = part.substring(1, part.length() - 1).replace("\"\"", "\"").trim();
+            }
+            parts[i] = part;
+        }
+        return parts;
     }
 }
