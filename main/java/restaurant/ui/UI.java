@@ -6,11 +6,8 @@ import restaurant.common.RestaurantSummary;
 import restaurant.processor.RestaurantProcessor;
 
 import java.util.List;
-<<<<<<< HEAD
 import java.util.Map;
-=======
 import java.util.Locale;
->>>>>>> 8f3fa80 (features 3 and 4)
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -75,8 +72,14 @@ public class UI {
     // Phase 2 - Feature #1
     public void doNeighborhoodAndCuisine(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
         String neighborhood = scanner.nextLine().trim();
         System.out.println("Enter a cuisine type: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
         String cuisine = scanner.nextLine().trim();
         List<RestaurantSummary> list;
         try {
@@ -94,6 +97,9 @@ public class UI {
     // Phase 2 - Feature #2
     public void doBestRestaurantsByCuisine(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
         String neighborhood = scanner.nextLine().trim();
         Map<String, List<RestaurantSummary>> best;
         try {
@@ -108,6 +114,9 @@ public class UI {
                 System.out.println(entry.getKey() + ":");
                 entry.getValue().forEach(r -> System.out.println("  " + r));
             }
+        }
+    }
+
     public void doNeighborhoodReport(Scanner scanner) {
         System.out.println("Enter a neighborhood name: ");
         if (!scanner.hasNextLine()) {
@@ -117,7 +126,7 @@ public class UI {
         try {
             Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(neighborhood);
             if (result.isEmpty()) {
-                System.out.println("No restaurants found");
+                System.out.println(NO_RESTAURANTS);
                 return;
             }
             NeighborhoodReport report = result.get();
@@ -131,7 +140,7 @@ public class UI {
             System.out.println("Most common cuisine: " + (report.mostCommonCuisines.isEmpty()
                     ? "N/A" : String.join(", ", report.mostCommonCuisines)));
         } catch (IllegalArgumentException e) {
-            System.out.println("No restaurants found");
+            System.out.println(NO_RESTAURANTS);
         } catch (IllegalStateException e) {
             System.out.println("Unable to create report: " + e.getMessage());
         }
@@ -163,20 +172,20 @@ public class UI {
         try {
             List<RestaurantSummary> results = processor.getRestaurantsByPriceLevel(neighborhood, priceLevel);
             if (results.isEmpty()) {
-                System.out.println("No restaurants found");
+                System.out.println(NO_RESTAURANTS);
             } else {
                 results.forEach(System.out::println);
             }
         } catch (IllegalArgumentException e) {
-            System.out.println("No restaurants found");
+            System.out.println(NO_RESTAURANTS);
         } catch (IllegalStateException e) {
             System.out.println("Unable to list restaurants: " + e.getMessage());
         }
     }
 
     public void showMenu(){
-        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n4: Search by neighborhood and cuisine\n5: Best restaurants by cuisine in neighborhood\n0: Exit");
         System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood"
+                + "\n4: Search by neighborhood and cuisine\n5: Best restaurants by cuisine in neighborhood"
                 + "\n6: Neighborhood report\n7: Restaurants by price level\n0: Exit");
     }
 

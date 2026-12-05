@@ -182,8 +182,8 @@ public class RestaurantProcessor {
      * For each cuisine with at least one restaurant in the neighborhood, returns
      * the restaurant(s) with the highest review rating. Ties are all kept.
      * Cuisines are ordered alphabetically; restaurants within a cuisine are
-     * ordered alphabetically by name. Restaurants whose rating is not a number
-     * or whose cuisine is blank cannot be ranked and are skipped.
+     * ordered alphabetically by name. Restaurants whose rating is missing,
+     * nonnumeric, nonfinite, or negative, or whose cuisine is blank, are skipped.
      *
      * @throws IllegalArgumentException if the neighborhood is null or blank
      */
@@ -207,7 +207,7 @@ public class RestaurantProcessor {
                 List<RestaurantSummary> list = new ArrayList<>();
                 list.add(s);
                 best.put(cuisine, list);
-            } else if (rating.get().equals(currentBest)) {
+            } else if (rating.get().doubleValue() == currentBest.doubleValue()) {
                 // Tie with the current highest rating: keep both.
                 best.get(cuisine).add(s);
             }
@@ -219,13 +219,14 @@ public class RestaurantProcessor {
     // Helpers
     // ---------------------------------------------------------------------
 
-    /** Parses a review rating; empty if it is missing or not a number. */
+    /** Parses a review rating; empty if it cannot be used for ranking. */
     private static Optional<Double> parseRating(String value) {
         if (value == null) {
             return Optional.empty();
         }
         try {
-            return Optional.of(Double.parseDouble(value.trim()));
+            double rating = Double.parseDouble(value.trim());
+            return Double.isFinite(rating) && rating >= 0 ? Optional.of(rating) : Optional.empty();
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
