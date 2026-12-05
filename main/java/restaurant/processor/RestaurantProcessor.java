@@ -79,8 +79,87 @@ public class RestaurantProcessor {
     }
 
     // ---------------------------------------------------------------------
+    // Phase 2 - Feature #1: Search by Neighborhood and Cuisine
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns every restaurant in the neighborhood whose cuisine matches,
+     * sorted alphabetically by restaurant name. Matching ignores case and
+     * surrounding whitespace.
+     *
+     * @throws IllegalArgumentException if either argument is null or blank
+     */
+    public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(String neighborhood,
+                                                                          String cuisine) {
+        requireNonBlank(neighborhood, "Neighborhood");
+        requireNonBlank(cuisine, "Cuisine");
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        // getRestaurantsInNeighborhood() already returns the list sorted by name.
+        for (RestaurantSummary s : getRestaurantsInNeighborhood(neighborhood)) {
+            if (sameText(s.cuisine, cuisine)) {
+                results.add(s);
+            }
+        }
+        return results;
+    }
+
+    // ---------------------------------------------------------------------
+    // Phase 2 - Feature #2: Best Restaurants by Cuisine in Neighborhood
+    // ---------------------------------------------------------------------
+
+    /**
+     * For each cuisine with at least one restaurant in the neighborhood, returns
+     * the restaurant(s) with the highest review rating. Ties are all kept.
+     * Cuisines are ordered alphabetically; restaurants within a cuisine are
+     * ordered alphabetically by name. Restaurants whose rating is not a number
+     * or whose cuisine is blank cannot be ranked and are skipped.
+     *
+     * @throws IllegalArgumentException if the neighborhood is null or blank
+     */
+    public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
+        requireNonBlank(neighborhood, "Neighborhood");
+
+        Map<String, List<RestaurantSummary>> best = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Double> bestRating = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (RestaurantSummary s : getRestaurantsInNeighborhood(neighborhood)) {
+            Optional<Double> rating = parseRating(s.rating);
+            if (rating.isEmpty() || s.cuisine == null || s.cuisine.isBlank()) {
+                continue;
+            }
+            String cuisine = s.cuisine.trim();
+            Double currentBest = bestRating.get(cuisine);
+
+            if (currentBest == null || rating.get() > currentBest) {
+                // New cuisine, or a new highest rating: start a fresh list.
+                bestRating.put(cuisine, rating.get());
+                List<RestaurantSummary> list = new ArrayList<>();
+                list.add(s);
+                best.put(cuisine, list);
+            } else if (rating.get().equals(currentBest)) {
+                // Tie with the current highest rating: keep both.
+                best.get(cuisine).add(s);
+            }
+        }
+        return best;
+    }
+
+    // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------
+
+    /** Parses a review rating; empty if it is missing or not a number. */
+    private static Optional<Double> parseRating(String value) {
+        if (value == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Double.parseDouble(value.trim()));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
 
     /** Joins a rating with its inspection (matched by restaurant name). */
     RestaurantSummary buildSummary(Rating r) {
