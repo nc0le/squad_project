@@ -1,7 +1,0 @@
-lib/
-main/java/inspections.csv
-main/java/nyc-zip-codes.csv
-main/java/ratings.csv
-out/
-.DS_Store
-*.iml
