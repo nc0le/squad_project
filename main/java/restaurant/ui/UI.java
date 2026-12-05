@@ -1,11 +1,16 @@
 package restaurant.ui;
 
 import restaurant.common.Inspection;
+import restaurant.common.NeighborhoodReport;
 import restaurant.common.RestaurantSummary;
 import restaurant.processor.RestaurantProcessor;
 
 import java.util.List;
+<<<<<<< HEAD
 import java.util.Map;
+=======
+import java.util.Locale;
+>>>>>>> 8f3fa80 (features 3 and 4)
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -103,11 +108,76 @@ public class UI {
                 System.out.println(entry.getKey() + ":");
                 entry.getValue().forEach(r -> System.out.println("  " + r));
             }
+    public void doNeighborhoodReport(Scanner scanner) {
+        System.out.println("Enter a neighborhood name: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String neighborhood = scanner.nextLine().trim();
+        try {
+            Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(neighborhood);
+            if (result.isEmpty()) {
+                System.out.println("No restaurants found");
+                return;
+            }
+            NeighborhoodReport report = result.get();
+            System.out.println("Number of restaurants: " + report.restaurantCount);
+            System.out.println("Average review rating: " + (report.averageReviewRating.isPresent()
+                    ? String.format(Locale.ROOT, "%.2f", report.averageReviewRating.getAsDouble()) : "N/A"));
+            System.out.println("Average inspection score: " + (report.averageInspectionScore.isPresent()
+                    ? String.format(Locale.ROOT, "%.2f", report.averageInspectionScore.getAsDouble()) : "N/A"));
+            System.out.println("Average price level: " + (report.averagePriceLevel.isPresent()
+                    ? String.format(Locale.ROOT, "%.2f", report.averagePriceLevel.getAsDouble()) : "N/A"));
+            System.out.println("Most common cuisine: " + (report.mostCommonCuisines.isEmpty()
+                    ? "N/A" : String.join(", ", report.mostCommonCuisines)));
+        } catch (IllegalArgumentException e) {
+            System.out.println("No restaurants found");
+        } catch (IllegalStateException e) {
+            System.out.println("Unable to create report: " + e.getMessage());
+        }
+    }
+
+    public void doRestaurantsByPriceLevel(Scanner scanner) {
+        System.out.println("Enter a neighborhood name: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String neighborhood = scanner.nextLine().trim();
+        int priceLevel;
+        while (true) {
+            System.out.println("Enter a price level (1-4): ");
+            if (!scanner.hasNextLine()) {
+                return;
+            }
+            try {
+                priceLevel = Integer.parseInt(scanner.nextLine().trim());
+                if (priceLevel >= 1 && priceLevel <= 4) {
+                    break;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid input is handled below, then only the price is requested again.
+            }
+            System.out.println("Invalid selection");
+        }
+
+        try {
+            List<RestaurantSummary> results = processor.getRestaurantsByPriceLevel(neighborhood, priceLevel);
+            if (results.isEmpty()) {
+                System.out.println("No restaurants found");
+            } else {
+                results.forEach(System.out::println);
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("No restaurants found");
+        } catch (IllegalStateException e) {
+            System.out.println("Unable to list restaurants: " + e.getMessage());
         }
     }
 
     public void showMenu(){
         System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n4: Search by neighborhood and cuisine\n5: Best restaurants by cuisine in neighborhood\n0: Exit");
+        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood"
+                + "\n6: Neighborhood report\n7: Restaurants by price level\n0: Exit");
     }
 
     public void start() {
@@ -130,6 +200,10 @@ public class UI {
                 doNeighborhoodAndCuisine(scanner);
             } else if (input.equals("5")){
                 doBestRestaurantsByCuisine(scanner);
+            } else if (input.equals("6")){
+                doNeighborhoodReport(scanner);
+            } else if (input.equals("7")){
+                doRestaurantsByPriceLevel(scanner);
             } else if (input.equals("0")){
                 break;
             } else {

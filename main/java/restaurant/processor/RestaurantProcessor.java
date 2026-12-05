@@ -1,6 +1,7 @@
 package restaurant.processor;
 
 import restaurant.common.Inspection;
+import restaurant.common.NeighborhoodReport;
 import restaurant.common.Rating;
 import restaurant.common.RestaurantSummary;
 import restaurant.common.ZipCode;
@@ -75,6 +76,75 @@ public class RestaurantProcessor {
         }
 
         results.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
+        return results;
+    }
+
+    /** Missing numeric values are excluded from their respective averages. */
+    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
+        requireNonBlank(neighborhood, "Neighborhood");
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        if (restaurants.isEmpty()) {
+            return Optional.empty();
+        }
+
+        double ratingSum = 0;
+        double scoreSum = 0;
+        double priceSum = 0;
+        int ratingCount = 0;
+        int scoreCount = 0;
+        int priceCount = 0;
+        Map<String, Integer> cuisineCounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (RestaurantSummary restaurant : restaurants) {
+            OptionalDouble rating = readNonNegativeNumber(restaurant.rating, "Review rating");
+            if (rating.isPresent()) {
+                ratingSum += rating.getAsDouble();
+                ratingCount++;
+            }
+            OptionalDouble score = readNonNegativeNumber(restaurant.inspectionScore, "Inspection score");
+            if (score.isPresent()) {
+                scoreSum += score.getAsDouble();
+                scoreCount++;
+            }
+            int price = readPriceLevel(restaurant.priceLevel);
+            if (price != 0) {
+                priceSum += price;
+                priceCount++;
+            }
+            if (!isUnavailable(restaurant.cuisine)) {
+                cuisineCounts.merge(restaurant.cuisine.trim(), 1, Integer::sum);
+            }
+        }
+
+        List<String> mostCommonCuisines = new ArrayList<>();
+        int highestCount = cuisineCounts.isEmpty() ? 0 : Collections.max(cuisineCounts.values());
+        for (Map.Entry<String, Integer> entry : cuisineCounts.entrySet()) {
+            if (entry.getValue() == highestCount) {
+                mostCommonCuisines.add(entry.getKey());
+            }
+        }
+
+        return Optional.of(new NeighborhoodReport(restaurants.size(),
+                average(ratingSum, ratingCount), average(scoreSum, scoreCount),
+                average(priceSum, priceCount), mostCommonCuisines));
+    }
+
+    /** Returns affordable restaurants with higher price levels first, then by name. */
+    public List<RestaurantSummary> getRestaurantsByPriceLevel(String neighborhood, int maxPriceLevel) {
+        requireNonBlank(neighborhood, "Neighborhood");
+        if (maxPriceLevel < 1 || maxPriceLevel > 4) {
+            throw new IllegalArgumentException("Price level must be an integer between 1 and 4.");
+        }
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            int price = readPriceLevel(restaurant.priceLevel);
+            if (price != 0 && price <= maxPriceLevel) {
+                results.add(restaurant);
+            }
+        }
+        results.sort(Comparator.comparingInt((RestaurantSummary r) -> readPriceLevel(r.priceLevel))
+                .reversed().thenComparing(r -> r.restaurant, String.CASE_INSENSITIVE_ORDER));
         return results;
     }
 
@@ -182,6 +252,45 @@ public class RestaurantProcessor {
 
     static boolean sameText(String a, String b) {
         return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    private static boolean isUnavailable(String value) {
+        return value == null || value.isBlank() || value.trim().equalsIgnoreCase("N/A");
+    }
+
+    private static OptionalDouble readNonNegativeNumber(String value, String label) {
+        if (isUnavailable(value)) {
+            return OptionalDouble.empty();
+        }
+        try {
+            double number = Double.parseDouble(value.trim());
+            if (!Double.isFinite(number) || number < 0) {
+                throw new IllegalStateException(label + " must be a finite, nonnegative number: " + value);
+            }
+            return OptionalDouble.of(number);
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException(label + " is not numeric: " + value, e);
+        }
+    }
+
+    // Zero represents unavailable data, which cannot satisfy a price filter.
+    private static int readPriceLevel(String value) {
+        if (isUnavailable(value)) {
+            return 0;
+        }
+        try {
+            int price = Integer.parseInt(value.trim());
+            if (price < 1 || price > 4) {
+                throw new IllegalStateException("Stored price level must be between 1 and 4: " + value);
+            }
+            return price;
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Stored price level is not an integer: " + value, e);
+        }
+    }
+
+    private static OptionalDouble average(double sum, int count) {
+        return count == 0 ? OptionalDouble.empty() : OptionalDouble.of(sum / count);
     }
 
     private static void requireNonBlank(String value, String label) {
