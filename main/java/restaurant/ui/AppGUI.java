@@ -1,6 +1,7 @@
 package restaurant.ui;
 
 import restaurant.common.Inspection;
+import restaurant.common.NeighborhoodReport;
 import restaurant.common.RestaurantSummary;
 import restaurant.data.InspectionReader;
 import restaurant.data.RatingReader;
@@ -12,8 +13,10 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.File;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.Supplier;
 
 /**
@@ -47,6 +50,8 @@ public class AppGUI {
         tabs.addTab("Neighborhood", buildNeighborhoodTab());
         tabs.addTab("Neighborhood + Cuisine", buildNeighborhoodAndCuisineTab());
         tabs.addTab("Best by Cuisine", buildBestByCuisineTab());
+        tabs.addTab("Neighborhood Report", buildNeighborhoodReportTab());
+        tabs.addTab("By Price Level", buildPriceLevelTab());
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(tabs);
@@ -68,10 +73,10 @@ public class AppGUI {
         JTextArea output = newOutputArea();
         Runnable search = () -> showResult(output, () -> {
             Optional<Inspection> inspection =
-                    processor.getInspectionForRestaurant(name.getText().trim().toUpperCase());
+                    processor.getInspectionForRestaurant(name.getText().trim());
             return inspection.map(Inspection::toString).orElse(NO_DATA);
         }, NO_DATA);
-        return buildTab("Show the latest inspection for a restaurant.",
+        return buildTab("Show inspection details for a restaurant.",
                 new String[]{"Restaurant name:"}, new JTextField[]{name}, search, output);
     }
 
@@ -140,6 +145,55 @@ public class AppGUI {
         }, NO_RESTAURANTS);
         return buildTab("For each cuisine in a neighborhood, show the highest-rated restaurant(s).",
                 new String[]{"Neighborhood:"}, new JTextField[]{neighborhood}, search, output);
+    }
+
+    /** Phase 2, Feature #3: neighborhood counts, averages, and most common cuisines. */
+    private JPanel buildNeighborhoodReportTab() {
+        JTextField neighborhood = new JTextField(30);
+        JTextArea output = newOutputArea();
+        Runnable search = () -> showResult(output, () -> {
+            Optional<NeighborhoodReport> result =
+                    processor.getNeighborhoodReport(neighborhood.getText().trim());
+            if (result.isEmpty()) {
+                return NO_RESTAURANTS;
+            }
+            NeighborhoodReport report = result.get();
+            return "Number of restaurants: " + report.restaurantCount
+                    + "\nAverage review rating: " + formatAverage(report.averageReviewRating)
+                    + "\nAverage inspection score: " + formatAverage(report.averageInspectionScore)
+                    + "\nAverage price level: " + formatAverage(report.averagePriceLevel)
+                    + "\nMost common cuisine: " + (report.mostCommonCuisines.isEmpty()
+                    ? "N/A" : String.join(", ", report.mostCommonCuisines));
+        }, NO_RESTAURANTS);
+        return buildTab("Show restaurant counts, averages, and the most common cuisine(s).",
+                new String[]{"Neighborhood:"}, new JTextField[]{neighborhood}, search, output);
+    }
+
+    /** Phase 2, Feature #4: affordable restaurants, highest price level first. */
+    private JPanel buildPriceLevelTab() {
+        JTextField neighborhood = new JTextField(30);
+        JTextField price = new JTextField(30);
+        JTextArea output = newOutputArea();
+        Runnable search = () -> {
+            try {
+                int priceLevel = Integer.parseInt(price.getText().trim());
+                if (priceLevel < 1 || priceLevel > 4) {
+                    throw new IllegalArgumentException("Invalid selection");
+                }
+                showResult(output, () -> {
+                    List<RestaurantSummary> list = processor.getRestaurantsByPriceLevel(
+                            neighborhood.getText().trim(), priceLevel);
+                    return list.isEmpty() ? NO_RESTAURANTS : joinLines(list);
+                }, NO_RESTAURANTS);
+            } catch (IllegalArgumentException e) {
+                output.setText("Invalid selection");
+                price.requestFocusInWindow();
+                price.selectAll();
+            }
+        };
+        return buildTab("List restaurants at or below your price level, highest price first.",
+                new String[]{"Neighborhood:", "Maximum price level (1-4):"},
+                new JTextField[]{neighborhood, price}, search, output);
     }
 
     // ---------------------------------------------------------------------
@@ -240,6 +294,10 @@ public class AppGUI {
         return sb.toString();
     }
 
+    private static String formatAverage(OptionalDouble value) {
+        return value.isPresent() ? String.format(Locale.ROOT, "%.2f", value.getAsDouble()) : "N/A";
+    }
+
     // ---------------------------------------------------------------------
     // Startup
     // ---------------------------------------------------------------------
@@ -251,7 +309,9 @@ public class AppGUI {
     private static String findDataDirectory() {
         String[] candidates = {".", "main/java"};
         for (String dir : candidates) {
-            if (new File(dir, RATINGS_FILE).isFile()) {
+            if (new File(dir, RATINGS_FILE).isFile()
+                    && new File(dir, INSPECTIONS_FILE).isFile()
+                    && new File(dir, ZIP_CODES_FILE).isFile()) {
                 return dir;
             }
         }
