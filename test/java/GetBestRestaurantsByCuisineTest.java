@@ -178,6 +178,22 @@ class GetBestRestaurantsByCuisineTest {
     }
 
     @org.junit.jupiter.api.Test
+    void nonfiniteOrNegativeRatings_areSkipped() {
+        RestaurantProcessor p = processor(
+                Arrays.asList(
+                        rating("A NAN", "10027", "Pizza", "NaN", "1"),
+                        rating("B INFINITY", "10027", "Pizza", "Infinity", "1"),
+                        rating("C NEGATIVE", "10027", "Thai", "-1", "1"),
+                        rating("VALID PIZZA", "10027", "Pizza", "4.0", "1")),
+                Collections.emptyList(), harlem());
+
+        Map<String, List<RestaurantSummary>> best = p.getBestRestaurantsByCuisine("Harlem");
+
+        assertEquals(1, best.size());
+        assertEquals("VALID PIZZA", best.get("Pizza").get(0).restaurant);
+    }
+
+    @org.junit.jupiter.api.Test
     void nullOrBlankCuisine_isSkipped() {
         RestaurantProcessor p = processor(
                 Arrays.asList(
