@@ -1,0 +1,13 @@
+main/java/restaurant/ui/AppGUI.java
+main/java/restaurant/ui/UI.java
+main/java/restaurant/processor/RestaurantProcessor.java
+main/java/restaurant/common/Inspection.java
+main/java/restaurant/common/Review.java
+main/java/restaurant/common/NeighborhoodReport.java
+main/java/restaurant/common/RestaurantSummary.java
+main/java/restaurant/common/Rating.java
+main/java/restaurant/common/ZipCode.java
+main/java/restaurant/Main.java
+main/java/restaurant/data/ZipCodeReader.java
+main/java/restaurant/data/InspectionReader.java
+main/java/restaurant/data/RatingReader.java
